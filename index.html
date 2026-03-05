@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLPI Implementation – Brusafe Campus</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0b0f1a;color:#e8edf5;line-height:1.7;overflow-x:hidden}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0b0f1a}::-webkit-scrollbar-thumb{background:#3a789e;border-radius:3px}
+h1,h2,h3,h4{line-height:1.2;font-weight:800}
+.grad{background:linear-gradient(135deg,#3a789e,#2CBEDB);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.container{max-width:1140px;margin:0 auto;padding:0 24px}
+.section{padding:90px 0}
+.section-dark{background:#111827}
+.lbl{font-size:.75rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#2CBEDB;margin-bottom:10px}
+.ttl{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:18px}
+.intro{max-width:660px;color:#8a9ab5;font-size:1rem;margin-bottom:48px}
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:999;transition:background .3s}
+nav.scrolled{background:rgba(11,15,26,.92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-inner{max-width:1140px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.95rem}
+.dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#3a789e,#2CBEDB);flex-shrink:0}
+.nav-links{list-style:none;display:flex;gap:28px}
+.nav-links a{text-decoration:none;color:#8a9ab5;font-size:.87rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:#2CBEDB}
+/* HERO */
+.hero{min-height:100vh;display:flex;align-items:center;padding:100px 24px 60px;position:relative;overflow:hidden}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 70% 40%,rgba(44,190,219,.1) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 15% 80%,rgba(58,120,158,.12) 0%,transparent 60%),#0b0f1a;z-index:0}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(44,190,219,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(44,190,219,.04) 1px,transparent 1px);background-size:60px 60px;z-index:0}
+.hero-wrap{max-width:1140px;margin:0 auto;width:100%;display:flex;align-items:center;gap:60px;position:relative;z-index:1}
+.hero-content{flex:1;min-width:0}
+.hero-visual{flex:0 0 460px}
+.badge{display:inline-flex;align-items:center;padding:5px 15px;background:rgba(44,190,219,.1);border:1px solid rgba(44,190,219,.25);border-radius:100px;font-size:.75rem;font-weight:700;color:#2CBEDB;letter-spacing:.1em;text-transform:uppercase;margin-bottom:22px}
+.hero h1{font-size:clamp(2.4rem,5.5vw,3.8rem);margin-bottom:18px}
+.hero-sub{font-size:1rem;color:#8a9ab5;max-width:500px;margin-bottom:28px;line-height:1.8}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px}
+.chip{padding:5px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:100px;font-size:.78rem;color:#8a9ab5}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;padding:12px 26px;border-radius:100px;font-weight:600;font-size:.88rem;text-decoration:none;transition:.2s}
+.btn-p{background:linear-gradient(135deg,#3a789e,#2CBEDB);color:#fff}
+.btn-p:hover{opacity:.85;transform:translateY(-2px)}
+.btn-g{background:transparent;color:#e8edf5;border:1px solid rgba(255,255,255,.15)}
+.btn-g:hover{border-color:#2CBEDB;color:#2CBEDB}
+/* TERMINAL */
+.terminal{background:#0d1117;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.t-bar{display:flex;align-items:center;gap:7px;padding:11px 15px;background:#161b22;border-bottom:1px solid rgba(255,255,255,.07)}
+.td{width:12px;height:12px;border-radius:50%}
+.td.r{background:#ff5f57}.td.y{background:#ffbd2e}.td.g{background:#27c93f}
+.t-ttl{margin-left:8px;font-size:.75rem;color:#6e7681;font-family:monospace}
+.t-body{padding:18px;font-family:monospace;font-size:.8rem}
+.tl{margin-bottom:5px;display:flex;gap:8px;color:#c9d1d9}
+.tp{color:#2CBEDB}.tc{color:#e6edf3}
+.tok{color:#27c93f;padding-left:14px;display:block}
+.ti{color:#8b949e;padding-left:14px;display:block}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.blink{animation:blink 1s step-end infinite}
+/* ABOUT */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:start}
+.about-text p{color:#8a9ab5;margin-bottom:18px;font-size:.97rem;line-height:1.85}
+.mini-cards{display:flex;flex-direction:column;gap:12px}
+.mc{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;transition:.2s}
+.mc:hover{border-color:rgba(44,190,219,.3);transform:translateX(4px)}
+.mc-icon{width:34px;height:34px;background:rgba(44,190,219,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mc-icon svg{width:17px;height:17px;stroke:#2CBEDB;fill:none;stroke-width:1.8}
+.mc strong{display:block;font-size:.88rem;margin-bottom:3px;color:#e8edf5}
+.mc p{font-size:.8rem;color:#8a9ab5;margin:0}
+/* GOALS */
+.goals-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.gc{padding:32px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;transition:.2s}
+.gc:hover{transform:translateY(-4px);border-color:rgba(44,190,219,.3)}
+.gc-icon{width:50px;height:50px;background:linear-gradient(135deg,#3a789e,#2CBEDB);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.gc-icon svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.5}
+.gc h3{font-size:1.25rem;margin-bottom:10px;color:#e8edf5}
+.gc>p{font-size:.87rem;color:#8a9ab5;margin-bottom:16px}
+.glist{list-style:none;display:flex;flex-direction:column;gap:5px}
+.glist li{font-size:.82rem;color:#8a9ab5;padding-left:16px;position:relative}
+.glist li::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:linear-gradient(135deg,#3a789e,#2CBEDB)}
+/* ARCH */
+.arch-box{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:40px 24px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;margin-bottom:48px;gap:0}
+.an{display:flex;flex-direction:column;align-items:center;gap:7px;padding:16px}
+.ai{width:56px;height:56px;background:linear-gradient(135deg,#3a789e,#2CBEDB);border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(44,190,219,.22)}
+.ai svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.8}
+.al{font-weight:700;font-size:.85rem;color:#e8edf5;text-align:center}
+.as{font-size:.7rem;color:#8a9ab5;text-align:center}
+.arr{display:flex;align-items:center;padding:0 4px}
+/* SPECS */
+.specs{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden}
+.specs-head{display:flex;align-items:center;gap:10px;padding:16px 26px;background:rgba(44,190,219,.07);border-bottom:1px solid rgba(255,255,255,.08);font-weight:700;font-size:.9rem}
+.specs-head svg{width:19px;height:19px;stroke:#2CBEDB;fill:none;stroke-width:1.8}
+.specs-grid{display:grid;grid-template-columns:1fr 1fr}
+.si{display:flex;align-items:center;gap:14px;padding:16px 26px;border-bottom:1px solid rgba(255,255,255,.06);transition:background .2s}
+.si:hover{background:rgba(255,255,255,.03)}
+.si:nth-last-child(-n+2){border-bottom:none}
+.si-icon{width:34px;height:34px;background:rgba(58,120,158,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.si-icon svg{width:15px;height:15px;stroke:#2CBEDB;fill:none;stroke-width:2}
+.si-label{display:block;font-size:.7rem;color:#8a9ab5;text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px}
+.si-val{display:block;font-size:.85rem;font-weight:600;color:#e8edf5;font-family:monospace}
+/* DELIVERED */
+.del-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.di{display:flex;gap:18px;padding:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;transition:.2s}
+.di:hover{transform:translateY(-3px);border-color:rgba(44,190,219,.25)}
+.dn{font-size:1.7rem;font-weight:800;background:linear-gradient(135deg,#3a789e,#2CBEDB);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;flex-shrink:0;width:42px}
+.di h4{font-size:.92rem;font-weight:700;margin-bottom:7px;color:#e8edf5}
+.di p{font-size:.8rem;color:#8a9ab5;line-height:1.7}
+/* TIMELINE */
+.tl-wrap{position:relative;padding-left:36px}
+.tl-wrap::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,transparent,#3a789e 10%,#2CBEDB 90%,transparent)}
+.tli{position:relative;margin-bottom:28px}
+.tld{position:absolute;left:-33px;top:14px;width:13px;height:13px;border-radius:50%;background:linear-gradient(135deg,#3a789e,#2CBEDB);border:2px solid #0b0f1a;box-shadow:0 0 0 3px rgba(44,190,219,.2)}
+.tlc{padding:22px 26px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;transition:.2s}
+.tlc:hover{border-color:rgba(44,190,219,.3)}
+.tlp{font-size:.7rem;font-weight:700;color:#2CBEDB;text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:5px}
+.tlc h4{font-size:.95rem;font-weight:700;margin-bottom:7px;color:#e8edf5}
+.tlc p{font-size:.82rem;color:#8a9ab5;line-height:1.7}
+/* GALLERY */
+.gth{margin-bottom:36px}
+.gtl{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.gtl-b{font-weight:700;font-size:.85rem;color:#e8edf5;background:rgba(44,190,219,.1);border:1px solid rgba(44,190,219,.25);padding:4px 13px;border-radius:100px}
+.gtl-s{font-size:.78rem;color:#8a9ab5}
+.gpair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gitem{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08);cursor:pointer;aspect-ratio:16/10;background:#0d1117;transition:.2s}
+.gitem:hover{transform:translateY(-4px);box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.gitem img{width:100%;height:100%;object-fit:cover;display:block}
+.gph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#0d1117,#161b22)}
+.gph svg{width:32px;height:32px;stroke:rgba(44,190,219,.4);fill:none;stroke-width:1.5}
+.gph span{font-size:.72rem;font-family:monospace;color:rgba(44,190,219,.5)}
+.gov{position:absolute;inset:0;background:linear-gradient(to top,rgba(11,15,26,.9),transparent 50%);display:flex;align-items:flex-end;gap:8px;padding:12px;opacity:0;transition:.2s}
+.gitem:hover .gov{opacity:1}
+.gov span{font-size:.8rem;font-weight:600;color:#e8edf5}
+.bb{font-size:.66rem!important;padding:3px 8px;background:rgba(255,100,100,.18);border:1px solid rgba(255,100,100,.35);border-radius:100px;color:#ff9090!important;letter-spacing:.07em;font-weight:700}
+.ba{font-size:.66rem!important;padding:3px 8px;background:rgba(39,201,63,.13);border:1px solid rgba(39,201,63,.3);border-radius:100px;color:#4fd963!important;letter-spacing:.07em;font-weight:700}
+.fhint{display:flex;gap:16px;padding:22px 24px;background:rgba(44,190,219,.04);border:1px solid rgba(44,190,219,.18);border-radius:10px;align-items:flex-start;margin-top:32px}
+.fhi{width:38px;height:38px;background:rgba(44,190,219,.1);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fhi svg{width:18px;height:18px;stroke:#2CBEDB;fill:none;stroke-width:1.8}
+.fhint strong{display:block;margin-bottom:5px;font-size:.88rem;color:#e8edf5}
+.fhint p{font-size:.8rem;color:#8a9ab5;margin-bottom:10px}
+.fhfiles{display:flex;flex-wrap:wrap;gap:7px}
+.fhfiles code,.fhint code{padding:2px 9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:5px;font-size:.75rem;color:#2CBEDB;font-family:monospace}
+/* MODAL */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:2000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal.open{opacity:1;pointer-events:all}
+.modal-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px}
+.modal-in img{max-width:88vw;max-height:78vh;border-radius:12px;border:1px solid rgba(255,255,255,.1);object-fit:contain}
+.modal-cap{font-size:.83rem;color:#8a9ab5;text-align:center}
+.mcls{position:absolute;top:-42px;right:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:#e8edf5;width:32px;height:32px;border-radius:50%;font-size:.82rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.mcls:hover{background:rgba(255,255,255,.2)}
+/* STATUS */
+.st-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.stc{padding:26px;background:rgba(255,255,255,.04);border-radius:10px;border:1px solid rgba(255,255,255,.08);transition:.2s}
+.stc:hover{transform:translateY(-3px)}
+.sti{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.stc.done .sti{background:rgba(39,201,63,.1);border:1px solid rgba(39,201,63,.22)}
+.stc.done .sti svg,.stc.prog .sti svg{width:20px;height:20px;fill:none;stroke-width:2}
+.stc.done .sti svg{stroke:#27c93f}
+.stc.prog .sti{background:rgba(255,189,46,.08);border:1px solid rgba(255,189,46,.22)}
+.stc.prog .sti svg{stroke:#ffbd2e}
+.stc h4{font-size:.92rem;font-weight:700;margin-bottom:7px;color:#e8edf5}
+.stc p{font-size:.8rem;color:#8a9ab5;line-height:1.7}
+/* CONCLUSION */
+.conc p{font-size:.97rem;color:#8a9ab5;line-height:1.85;margin-bottom:18px;max-width:760px}
+.conc h3{font-size:1.2rem;font-weight:700;margin-bottom:16px;margin-top:10px;color:#e8edf5}
+.nlist{list-style:none;display:flex;flex-direction:column;gap:9px;max-width:700px}
+.nlist li{padding:13px 16px 13px 38px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;font-size:.87rem;color:#8a9ab5;position:relative;transition:.2s}
+.nlist li:hover{border-color:rgba(44,190,219,.3)}
+.nlist li::before{content:'->>';position:absolute;left:14px;color:#2CBEDB;font-weight:700}
+/* FOOTER */
+footer{padding:26px 0;background:#08090e;border-top:1px solid rgba(255,255,255,.07)}
+.foot-in{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.foot-brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.88rem}
+.foot-info{font-size:.8rem;color:#8a9ab5;display:flex;gap:7px;flex-wrap:wrap}
+/* RESPONSIVE */
+@media(max-width:900px){
+  .hero-wrap{flex-direction:column}
+  .hero-visual{width:100%;flex:none}
+  .about-grid,.goals-grid,.del-grid,.st-grid{grid-template-columns:1fr}
+  .specs-grid{grid-template-columns:1fr}
+  .arch-box{flex-direction:column}
+  .gpair{grid-template-columns:1fr}
+}
+@media(max-width:600px){.nav-links{display:none}.st-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="nav-inner">
+    <div class="nav-logo"><span class="dot"></span><span>Safe.Brussels</span></div>
+    <ul class="nav-links">
+      <li><a href="#about">A propos GLPI</a></li>
+      <li><a href="#goals">Objectifs</a></li>
+      <li><a href="#arch">Architecture</a></li>
+      <li><a href="#delivered">Livre</a></li>
+      <li><a href="#timeline">Chronologie</a></li>
+      <li><a href="#gallery">Galerie</a></li>
+      <li><a href="#status">Statut</a></li>
+    </ul>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-wrap">
+    <div class="hero-content">
+      <div class="badge">Stage 2026</div>
+      <h1>Implementation GLPI<br><span class="grad">Brusafe Campus</span></h1>
+      <p class="hero-sub">Deploiement d'une infrastructure complete de ticketing ITSM pour Safe.Brussels - structuration du support IT et Facility, configuration des utilisateurs, permissions, formulaires, et une interface personnalisee prete pour la production.</p>
+      <div class="chips">
+        <span class="chip">Debian 13</span>
+        <span class="chip">GLPI 11</span>
+        <span class="chip">MariaDB 11.8</span>
+        <span class="chip">PHP 8.4</span>
+        <span class="chip">ITIL</span>
+      </div>
+      <div class="cta">
+        <a href="#delivered" class="btn btn-p">Voir ce que j'ai construit</a>
+        <a href="#arch" class="btn btn-g">Architecture</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="terminal">
+        <div class="t-bar">
+          <span class="td r"></span><span class="td y"></span><span class="td g"></span>
+          <span class="t-ttl">safeadmin@glpi-serveur</span>
+        </div>
+        <div class="t-body">
+          <div class="tl"><span class="tp">$</span><span class="tc">systemctl status apache2</span></div>
+          <div class="tl"><span class="tok">apache2.service - Actif (en cours)</span></div>
+          <div class="tl"><span class="tp">$</span><span class="tc">php -v</span></div>
+          <div class="tl"><span class="ti">PHP 8.4.16 (cli)</span></div>
+          <div class="tl"><span class="tp">$</span><span class="tc">mysql --version</span></div>
+          <div class="tl"><span class="ti">MariaDB 11.8.3</span></div>
+          <div class="tl"><span class="tp">$</span><span class="tc">df -h /var/www/html/glpi</span></div>
+          <div class="tl"><span class="tok">60G total - 5% utilise</span></div>
+          <div class="tl"><span class="tp">$</span><span class="tc blink">_</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="about">
+  <div class="container">
+    <div class="lbl">Qu'est-ce que GLPI ?</div>
+    <h2 class="ttl">Une plateforme pour les equipes support</h2>
+    <div class="about-grid">
+      <div class="about-text">
+        <p>GLPI est une plateforme open-source de gestion des services IT. C'est avant tout un systeme helpdesk - un endroit central ou les utilisateurs signalent des problemes et ou les techniciens les traitent de facon organisee et tracable.</p>
+        <p>Imaginez une boite de reception structuree pour les demandes de support, ou chaque probleme recoit un numero de ticket, une priorite, un technicien assigne, et un historique complet. Rien ne se perd.</p>
+        <p>Au-dela du ticketing, GLPI gere aussi les assets - ordinateurs, imprimantes, licences logicielles. Pour le Campus Brusafe, le focus est sur le helpdesk : permettre au personnel de signaler facilement les problemes IT et batiment.</p>
+      </div>
+      <div class="mini-cards">
+        <div class="mc"><div class="mc-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><strong>Ticketing Helpdesk</strong><p>Creation, suivi, assignation et resolution centralises des tickets.</p></div></div>
+        <div class="mc"><div class="mc-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div><div><strong>Gestion des Assets</strong><p>Suivi du materiel, logiciels, licences et infrastructure.</p></div></div>
+        <div class="mc"><div class="mc-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div><div><strong>Workflow ITIL</strong><p>Suit les meilleures pratiques pour la gestion des incidents.</p></div></div>
+        <div class="mc"><div class="mc-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div><strong>Roles et Permissions</strong><p>Controle d'acces fin par equipe, technicien et categorie.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-dark" id="goals">
+  <div class="container">
+    <div class="lbl">Objectifs du projet</div>
+    <h2 class="ttl">Deux services, une plateforme</h2>
+    <p class="intro">Le Campus Brusafe avait besoin d'un systeme unique pour gerer les problemes techniques et physiques signales par le personnel et les etudiants.</p>
+    <div class="goals-grid">
+      <div class="gc">
+        <div class="gc-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 8h10M7 12h6"/></svg></div>
+        <h3>Service IT</h3>
+        <p>Problemes informatiques, reseau, acces aux comptes, logiciels — tout ce qui touche l'infrastructure numerique du campus.</p>
+        <ul class="glist"><li>Pannes materielles</li><li>Reseau et connectivite</li><li>Comptes et acces</li><li>Installation logicielle</li><li>Problemes d'imprimante</li></ul>
+      </div>
+      <div class="gc">
+        <div class="gc-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+        <h3>Service Facility</h3>
+        <p>Problemes physiques du batiment — installations defectueuses, sanitaires, murs ou fenetres endommages.</p>
+        <ul class="glist"><li>Problemes sanitaires</li><li>Fenetres et portes</li><li>Degats murs / sol</li><li>Chauffage / eclairage</li><li>Maintenance generale</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="arch">
+  <div class="container">
+    <div class="lbl">Infrastructure</div>
+    <h2 class="ttl">Architecture du systeme</h2>
+    <p class="intro">Toute la stack tourne sur un seul serveur dedie heberge sur le reseau interne Brusafe. Les utilisateurs se connectent via navigateur — aucune installation client requise.</p>
+    <div class="arch-box">
+      <div class="an"><div class="ai"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span class="al">Utilisateurs</span><span class="as">Navigateur HTTP</span></div>
+      <div class="arr"><svg width="70" height="22" viewBox="0 0 70 22" fill="none"><path d="M0 11 H60" stroke="#2CBEDB" stroke-width="2" stroke-dasharray="5 3"/><polygon points="60,5 70,11 60,17" fill="#2CBEDB"/></svg></div>
+      <div class="an"><div class="ai"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><span class="al">GLPI 11</span><span class="as">Apache · PHP 8.4</span></div>
+      <div class="arr"><svg width="70" height="22" viewBox="0 0 70 22" fill="none"><path d="M0 11 H60" stroke="#2CBEDB" stroke-width="2" stroke-dasharray="5 3"/><polygon points="60,5 70,11 60,17" fill="#2CBEDB"/></svg></div>
+      <div class="an"><div class="ai"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><span class="al">MariaDB 11.8</span><span class="as">glpi_db</span></div>
+      <div class="arr"><svg width="70" height="22" viewBox="0 0 70 22" fill="none"><path d="M0 11 H60" stroke="#2CBEDB" stroke-width="2" stroke-dasharray="5 3"/><polygon points="60,5 70,11 60,17" fill="#2CBEDB"/></svg></div>
+      <div class="an"><div class="ai"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg></div><span class="al">Serveur Debian 13</span><span class="as">10.10.0.14</span><span class="as">2 cores · 3.8 GB</span></div>
+    </div>
+    <div class="specs">
+      <div class="specs-head"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg>Specifications Techniques</div>
+      <div class="specs-grid">
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg></div><div><span class="si-label">OS</span><span class="si-val">Debian 13 "Trixie" — Kernel 6.12.63</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div><span class="si-label">PHP</span><span class="si-val">PHP 8.4.16</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><div><span class="si-label">Base de donnees</span><span class="si-val">MariaDB 11.8.3</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><span class="si-label">Chemin GLPI</span><span class="si-val">/var/www/html/glpi/</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div><span class="si-label">RAM / CPU</span><span class="si-val">3.8 GB RAM · 2 cores CPU</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div><span class="si-label">Disque / IP</span><span class="si-val">60 GB (5% utilise) · 10.10.0.14</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div><span class="si-label">SSH User</span><span class="si-val">safeadmin@10.10.0.14</span></div></div>
+        <div class="si"><div class="si-icon"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg></div><div><span class="si-label">Assets custom</span><span class="si-val">/glpi/assets/custom/</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-dark" id="delivered">
+  <div class="container">
+    <div class="lbl">Livrables</div>
+    <h2 class="ttl">Ce que j'ai implemente</h2>
+    <p class="intro">D'un serveur vide a une plateforme ITSM quasi-production — voici tout ce qui a ete construit, configure et valide durant le stage.</p>
+    <div class="del-grid">
+      <div class="di"><div class="dn">01</div><div><h4>Installation Serveur et GLPI</h4><p>Installation GLPI 11 sur Debian 13 vierge. Configuration Apache, PHP 8.4 et toutes les extensions requises.</p></div></div>
+      <div class="di"><div class="dn">02</div><div><h4>Configuration Base de Donnees</h4><p>Mise en place MariaDB 11.8, creation de la base GLPI, configuration des identifiants securises.</p></div></div>
+      <div class="di"><div class="dn">03</div><div><h4>Structure Services IT et Facility</h4><p>Construction de l'arbre de categories complet separant support IT et maintenance Facility.</p></div></div>
+      <div class="di"><div class="dn">04</div><div><h4>Categories et Sous-categories ITIL</h4><p>Creation de toutes les categories conformes ITIL couvrant hardware, software, reseau, sanitaire, batiment.</p></div></div>
+      <div class="di"><div class="dn">05</div><div><h4>Formulaires et Creation Guidee</h4><p>Formulaires utilisateurs guidant le reporter dans la selection de categorie, localisation et etage.</p></div></div>
+      <div class="di"><div class="dn">06</div><div><h4>Utilisateurs, Groupes et Roles</h4><p>Creation et assignation des comptes, organisation en groupes IT et Facility, roles appropries.</p></div></div>
+      <div class="di"><div class="dn">07</div><div><h4>Permissions et Controle d'Acces</h4><p>Permissions granulaires : les techniciens IT ne voient que les tickets IT, Facility seulement Facility.</p></div></div>
+      <div class="di"><div class="dn">08</div><div><h4>Theme CSS Personnalise</h4><p>Theme visuel complet aligne Safe.Brussels — degrade, glassmorphisme, navbar, timeline style WhatsApp.</p></div></div>
+      <div class="di"><div class="dn">09</div><div><h4>Support Multilingue</h4><p>Configuration demarree pour trois langues : Francais, Neerlandais et Anglais.</p></div></div>
+      <div class="di"><div class="dn">10</div><div><h4>Tests et Validation Stakeholders</h4><p>Tests end-to-end couvrant creation, routing, assignation et resolution. Ajustements iteratifs sur base des retours.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="timeline">
+  <div class="container">
+    <div class="lbl">Deroulement du projet</div>
+    <h2 class="ttl">Chronologie</h2>
+    <div class="tl-wrap">
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 1</span><h4>Decouverte</h4><p>Comprehension des besoins du campus, reunions stakeholders, definition des deux services et des exigences.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 2</span><h4>Installation Serveur</h4><p>Provisionnement Debian 13, installation Apache, PHP 8.4, MariaDB et deploiement GLPI 11.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 3</span><h4>Configuration Plateforme</h4><p>Setup initial GLPI — connexion base de donnees, parametres systeme, notifications email.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 4</span><h4>Services et Structure ITIL</h4><p>Construction de l'arbre de categories IT et Facility, types de tickets conformes ITIL, formulaires.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 5</span><h4>Utilisateurs et Permissions</h4><p>Creation des comptes, groupes, roles et regles d'acces. Isolation entre equipes IT et Facility.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 6</span><h4>UI / Theme CSS</h4><p>Design et implementation du theme visuel complet Safe.Brussels — glassmorphisme, degrades, timeline.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 7</span><h4>Multilingue</h4><p>Activation et configuration du support FR / NL / EN dans GLPI pour le campus multilingue Brusafe.</p></div></div>
+      <div class="tli"><div class="tld"></div><div class="tlc"><span class="tlp">Phase 8</span><h4>Validation et Remise</h4><p>Tests finaux avec stakeholders, integration des retours, documentation et preparation de la presentation.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-dark" id="gallery">
+  <div class="container">
+    <div class="lbl">Screenshots</div>
+    <h2 class="ttl">Galerie Plateforme</h2>
+    <p class="intro">Captures de l'instance GLPI live — avant et apres personnalisation.</p>
+    <div class="gth"><div class="gtl"><span class="gtl-b">Helpdesk Portal</span><span class="gtl-s">Avant - Apres</span></div><div class="gpair"><div class="gitem" data-src="assets/helpdesk-before.png" data-cap="Helpdesk - Interface par defaut GLPI"><div class="gph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>helpdesk-before.png</span></div><div class="gov"><span class="bb">AVANT</span><span>Helpdesk par defaut</span></div></div><div class="gitem" data-src="assets/helpdesk-after.png" data-cap="Helpdesk - Interface Safe.Brussels personnalisee"><div class="gph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>helpdesk-after.png</span></div><div class="gov"><span class="ba">APRES</span><span>Helpdesk Safe.Brussels</span></div></div></div></div>
+    <div class="gth"><div class="gtl"><span class="gtl-b">Vue Ticket</span><span class="gtl-s">Avant - Apres</span></div><div class="gpair"><div class="gitem" data-src="assets/ticket-before.png" data-cap="Ticket - Timeline par defaut GLPI"><div class="gph"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>ticket-before.png</span></div><div class="gov"><span class="bb">AVANT</span><span>Ticket par defaut</span></div></div><div class="gitem" data-src="assets/ticket-after.png" data-cap="Ticket - Timeline style WhatsApp Safe.Brussels"><div class="gph"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>ticket-after.png</span></div><div class="gov"><span class="ba">APRES</span><span>Ticket Safe.Brussels</span></div></div></div></div>
+    <div class="gth"><div class="gtl"><span class="gtl-b">Dashboard Admin</span><span class="gtl-s">Avant - Apres</span></div><div class="gpair"><div class="gitem" data-src="assets/dashboard-before.png" data-cap="Dashboard - Interface par defaut GLPI"><div class="gph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>dashboard-before.png</span></div><div class="gov"><span class="bb">AVANT</span><span>Dashboard par defaut</span></div></div><div class="gitem" data-src="assets/dashboard-after.png" data-cap="Dashboard - Interface Safe.Brussels personnalisee"><div class="gph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>dashboard-after.png</span></div><div class="gov"><span class="ba">APRES</span><span>Dashboard Safe.Brussels</span></div></div></div></div>
+    <div class="gth"><div class="gtl"><span class="gtl-b">Formulaires</span><span class="gtl-s">Avant - Apres</span></div><div class="gpair"><div class="gitem" data-src="assets/form-before.png" data-cap="Formulaire - Creation ticket par defaut"><div class="gph"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="9" y="16" width="6" height="6"/><rect x="2" y="9" width="6" height="6"/><rect x="16" y="9" width="6" height="6"/></svg><span>form-before.png</span></div><div class="gov"><span class="bb">AVANT</span><span>Formulaire par defaut</span></div></div><div class="gitem" data-src="assets/form-after.png" data-cap="Formulaire - Guide IT et Facility Safe.Brussels"><div class="gph"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6"/><rect x="9" y="16" width="6" height="6"/><rect x="2" y="9" width="6" height="6"/><rect x="16" y="9" width="6" height="6"/></svg><span>form-after.png</span></div><div class="gov"><span class="ba">APRES</span><span>Formulaire guide</span></div></div></div></div>
+    <div class="gth"><div class="gtl"><span class="gtl-b">Login</span><span class="gtl-s">Avant - Apres</span></div><div class="gpair"><div class="gitem" data-src="assets/login-before.png" data-cap="Login - Interface par defaut GLPI"><div class="gph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>login-before.png</span></div><div class="gov"><span class="bb">AVANT</span><span>Login par defaut</span></div></div><div class="gitem" data-src="assets/login-after.png" data-cap="Login - Interface Safe.Brussels personnalisee"><div class="gph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>login-after.png</span></div><div class="gov"><span class="ba">APRES</span><span>Login Safe.Brussels</span></div></div></div></div>
+  </div>
+</section>
+
+<div class="modal" id="modal"><div class="modal-in"><button class="mcls" id="mcls">X</button><img src="" alt="" id="mimg"><p class="modal-cap" id="mcap"></p></div></div>
+
+<section class="section" id="status">
+  <div class="container">
+    <div class="lbl">Statut actuel</div>
+    <h2 class="ttl">Resultats et Etat d'avancement</h2>
+    <div class="st-grid">
+      <div class="stc done"><div class="sti"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><h4>Infrastructure</h4><p>Serveur, stack et GLPI pleinement operationnels. Base de donnees connectee, services actifs.</p></div>
+      <div class="stc done"><div class="sti"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><h4>Structure Services</h4><p>Categories IT et Facility, structure ITIL, formulaires, groupes et permissions tous configures.</p></div>
+      <div class="stc done"><div class="sti"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><h4>Theme Personnalise</h4><p>Identite visuelle Safe.Brussels complete. Design responsive avec timeline de tickets custom.</p></div>
+      <div class="stc prog"><div class="sti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><h4>Finitions UI</h4><p>Derniers ajustements UI en cours — cas limites dans l'interface helpdesk et vues mobiles.</p></div>
+      <div class="stc prog"><div class="sti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><h4>Multilingue</h4><p>FR / NL / EN partiellement configure. Revision finale et validation stakeholders en attente.</p></div>
+      <div class="stc prog"><div class="sti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><h4>Mise en Production</h4><p>Systeme quasi pret. Reunions de validation finales et sign-off equipe IT Brusafe avant lancement.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-dark" id="conclusion">
+  <div class="container">
+    <div class="lbl">Bilan</div>
+    <h2 class="ttl">Conclusion</h2>
+    <div class="conc">
+      <p>Ce stage a transforme un serveur vide en une plateforme ITSM structuree et quasi-production pour le Campus Brusafe. Chaque couche a ete traitee — du systeme d'exploitation et de la stack web, a la configuration ITIL et la gestion des utilisateurs, jusqu'a une identite visuelle complete construite from scratch.</p>
+      <p>Le resultat est une plateforme qui sert reellement le campus : le personnel peut facilement signaler des problemes dans deux services distincts, et les techniciens travaillent dans un environnement propre qui route le bon ticket a la bonne personne.</p>
+      <h3>Prochaines etapes</h3>
+      <ul class="nlist">
+        <li>Validation finale et sign-off des stakeholders</li>
+        <li>Annonce du deploiement production aux utilisateurs du campus</li>
+        <li>Documentation d'onboarding pour techniciens et utilisateurs finaux</li>
+        <li>Mise en place du monitoring et couverture support semaine 1</li>
+        <li>Long terme : integration du module gestion des assets</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="foot-in">
+      <div class="foot-brand"><span class="dot"></span><span>GLPI · Campus Brusafe</span></div>
+      <div class="foot-info"><span>Projet de Stage · Safe.Brussels · 2025</span><span>·</span><span>GLPI 11 · Debian 13 · MariaDB 11.8</span></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+window.addEventListener('scroll',function(){
+  document.getElementById('nav').classList.toggle('scrolled',window.scrollY>40);
+});
+
+// Charge les images directement dans les cases
+document.querySelectorAll('.gitem').forEach(function(el){
+  var src=el.dataset.src;
+  var img=new Image();
+  img.onload=function(){
+    el.querySelector('.gph').style.display='none';
+    var i=document.createElement('img');
+    i.src=src;
+    i.style.cssText='width:100%;height:100%;object-fit:contain;position:absolute;inset:0;background:#0d1117';
+    el.insertBefore(i,el.firstChild);
+  };
+  img.src=src;
+});
+
+// Modal au clic
+var modal=document.getElementById('modal');
+var mimg=document.getElementById('mimg');
+var mcap=document.getElementById('mcap');
+document.querySelectorAll('.gitem').forEach(function(el){
+  el.addEventListener('click',function(){
+    mimg.src=el.dataset.src;
+    mimg.style.display='block';
+    mcap.textContent=el.dataset.cap||'';
+    modal.classList.add('open');
+    document.body.style.overflow='hidden';
+  });
+});
+function closeModal(){modal.classList.remove('open');document.body.style.overflow='';}
+document.getElementById('mcls').addEventListener('click',closeModal);
+modal.addEventListener('click',function(e){if(e.target===modal)closeModal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+</script>
+</body>
+</html>
